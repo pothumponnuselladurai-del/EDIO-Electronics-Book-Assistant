@@ -4,9 +4,14 @@ import streamlit as st
 from pdf_processor import extract_pdf
 from retrieval import HybridSearch
 from calculator import ohms_law
+from evaluation import evaluate_search
+from test_questions import TEST_QUESTIONS
 
 
-# Page Configuration
+# --------------------------------
+# PAGE CONFIGURATION
+# --------------------------------
+
 st.set_page_config(
     page_title="Electronics Book Assistant",
     page_icon="⚡",
@@ -14,7 +19,10 @@ st.set_page_config(
 )
 
 
-# Application Title
+# --------------------------------
+# APPLICATION TITLE
+# --------------------------------
+
 st.title("⚡ Electronics Book Assistant")
 
 st.caption(
@@ -22,17 +30,20 @@ st.caption(
     "for Diploma and B.E. Students"
 )
 
-st.info(
-    "Upload your Electronics textbooks and ask questions "
-    "to find relevant textbook content with PDF page references."
+st.write(
+    "Upload electronics textbooks, search relevant content, "
+    "view PDF page references and solve numerical problems."
 )
 
 
-# PDF Upload Section
+# --------------------------------
+# PDF UPLOAD
+# --------------------------------
+
 st.header("1. Upload Electronics Textbooks")
 
 uploaded_files = st.file_uploader(
-    "Upload PDF files",
+    "Upload your James M. Fiore textbook PDFs",
     type=["pdf"],
     accept_multiple_files=True
 )
@@ -83,12 +94,13 @@ if st.button("Build Textbook Index", type="primary"):
 
         except Exception as error:
 
-            st.error(
-                f"Error while processing PDFs: {error}"
-            )
+            st.error(f"PDF processing error: {error}")
 
 
-# Question Answering Section
+# --------------------------------
+# QUESTION ANSWERING / RETRIEVAL
+# --------------------------------
+
 st.divider()
 
 st.header("2. Ask Electronics Questions")
@@ -153,12 +165,14 @@ if "search_engine" in st.session_state:
 else:
 
     st.info(
-        "Upload your textbooks and click Build Textbook Index "
-        "before asking questions."
+        "Upload textbooks and build the index before searching."
     )
 
 
-# Ohm's Law Calculator
+# --------------------------------
+# OHM'S LAW CALCULATOR
+# --------------------------------
+
 st.divider()
 
 st.header("3. Ohm's Law Numerical Calculator")
@@ -241,10 +255,105 @@ if st.button("Calculate Ohm's Law"):
             )
 
 
-# Footer
+# --------------------------------
+# SEARCH EVALUATION DASHBOARD
+# --------------------------------
+
+st.divider()
+
+st.header("4. Search Evaluation Dashboard")
+
+st.write(
+    "Compare Vector Search and Hybrid Search "
+    "using the verified test questions."
+)
+
+
+if "search_engine" in st.session_state:
+
+    if st.button("Run Search Evaluation"):
+
+        try:
+
+            vector_result = evaluate_search(
+                st.session_state.search_engine,
+                TEST_QUESTIONS,
+                "vector"
+            )
+
+            hybrid_result = evaluate_search(
+                st.session_state.search_engine,
+                TEST_QUESTIONS,
+                "hybrid"
+            )
+
+            if vector_result["total"] == 0:
+
+                st.warning(
+                    "Evaluation is pending. Add verified expected "
+                    "PDF page numbers in test_questions.py first."
+                )
+
+            else:
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+
+                    st.subheader("Vector Search")
+
+                    st.metric(
+                        "Top-5 Hit Rate",
+                        f"{vector_result['hit_rate']}%"
+                    )
+
+                    st.write(
+                        f"Hits: {vector_result['hits']} / "
+                        f"{vector_result['total']}"
+                    )
+
+                with col2:
+
+                    st.subheader("Hybrid Search")
+
+                    st.metric(
+                        "Top-5 Hit Rate",
+                        f"{hybrid_result['hit_rate']}%"
+                    )
+
+                    st.write(
+                        f"Hits: {hybrid_result['hits']} / "
+                        f"{hybrid_result['total']}"
+                    )
+
+                st.write(
+                    f"Skipped questions: "
+                    f"{hybrid_result['skipped']}"
+                )
+
+                st.caption(
+                    "Evaluation results are based on verified "
+                    "expected PDF page numbers."
+                )
+
+        except Exception as error:
+
+            st.error(f"Evaluation error: {error}")
+
+else:
+
+    st.info(
+        "Upload textbooks and build the index before evaluation."
+    )
+
+
+# --------------------------------
+# FOOTER
+# --------------------------------
+
 st.divider()
 
 st.caption(
-    "Electronics Book Assistant | EDIO Labs AI & Research "
-    "Internship Challenge | 2026"
+    "Electronics Book Assistant | "
+    "EDIO Labs AI & Research Internship Challenge | 2026"
 )
