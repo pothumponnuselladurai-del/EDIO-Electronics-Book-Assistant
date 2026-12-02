@@ -1,44 +1,33 @@
 
-import sympy as sp
-
-def calculate(expression):
-    try:
-        x = sp.Symbol("x")
-
-        allowed = {
-            "x": x,
-            "sqrt": sp.sqrt,
-            "sin": sp.sin,
-            "cos": sp.cos,
-            "pi": sp.pi
-        }
-
-        result = sp.sympify(
-            expression,
-            locals=allowed
-        )
-
-        return {
-            "success": True,
-            "result": str(result),
-            "decimal": str(sp.N(result))
-        }
-
-    except Exception:
-        return {
-            "success": False,
-            "error": "Invalid mathematical expression."
-        }
-
-
 def ohms_law(voltage=None, current=None, resistance=None):
+
     if voltage is None and current is not None and resistance is not None:
-        return current * resistance
+        voltage = current * resistance
+        return {
+            "formula": "V = I × R",
+            "answer": voltage,
+            "unit": "Volts"
+        }
 
-    if current is None and voltage is not None and resistance is not None:
-        return voltage / resistance
+    elif current is None and voltage is not None and resistance is not None:
+        current = voltage / resistance
+        return {
+            "formula": "I = V / R",
+            "answer": current,
+            "unit": "Amperes"
+        }
 
-    if resistance is None and voltage is not None and current is not None:
-        return voltage / current
+    elif resistance is None and voltage is not None and current is not None:
+        if current == 0:
+            return {"error": "Current cannot be zero."}
 
-    return None
+        resistance = voltage / current
+        return {
+            "formula": "R = V / I",
+            "answer": resistance,
+            "unit": "Ohms"
+        }
+
+    return {
+        "error": "Enter exactly two values to calculate the third."
+    }
