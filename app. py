@@ -1,8 +1,7 @@
 
 import streamlit as st
-import fitz
-import re
-from pathlib import Path
+from pdf_processor import extract_pdf
+from retrieval import HybridSearch
 
 st.set_page_config(
     page_title="Electronics Book Assistant",
@@ -11,67 +10,77 @@ st.set_page_config(
 )
 
 st.title("⚡ Electronics Book Assistant")
-st.caption("AI-powered Electronics Textbook Question Answering System")
+st.write(
+    "Ask questions from Electronics textbooks "
+    "and find relevant textbook content with PDF page citations."
+)
 
 st.info(
-    "Upload an Electronics textbook PDF and ask questions "
-    "based on its content."
+    "Upload the two James M. Fiore textbooks to get started."
 )
 
-uploaded_file = st.file_uploader(
-    "Upload Electronics PDF",
-    type=["pdf"]
+uploaded_files = st.file_uploader(
+    "Upload Electronics Textbook PDFs",
+    type=["pdf"],
+    accept_multiple_files=True
 )
 
-if uploaded_file:
-    pdf = fitz.open(stream=uploaded_file.read(), filetype="pdf")
+if st.button("Build Textbook Index"):
+    if not uploaded_files:
+        st.warning("Please upload at least one PDF.")
+    else:
+        all_chunks = []
 
-    pages = []
+        with st.spinner("Reading and processing textbooks..."):
+            for uploaded_file in uploaded_files:
+                uploaded_file.seek(0)
+                chunks = extract_pdf(uploaded_file)
+                all_chunks.extend(chunks)
 
-    for page_number, page in enumerate(pdf):
-        text = page.get_text()
-        if text.strip():
-            pages.append({
-                "page": page_number + 1,
-                "text": text
-            })
+        if all_chunks:
+            st.session_state.chunks = all_chunks
+            st.session_state.search_engine = HybridSearch(
+                all_chunks
+            )
+            st.success(
+                f"Successfully indexed {len(all_chunks)} text chunks!"
+            )
+        else:
+            st.error("No readable text found in the PDFs.")
 
-    st.success(f"Successfully loaded {len(pages)} pages.")
+if "search_engine" in st.session_state:
+
+    st.subheader("Ask your Electronics Question")
 
     question = st.text_input(
-        "Ask your Electronics question"
+        "Enter your question here"
     )
 
     if st.button("Find Answer"):
         if question.strip():
-            words = re.findall(r"\w+", question.lower())
 
-            results = []
-
-            for item in pages:
-                content = item["text"].lower()
-                score = sum(content.count(word) for word in words)
-
-                if score > 0:
-                    results.append((score, item))
-
-            results.sort(key=lambda x: x[0], reverse=True)
+            with st.spinner("Searching textbooks..."):
+                results = st.session_state.search_engine.search(
+                    question,
+                    top_k=5
+                )
 
             if results:
-                st.subheader("Relevant textbook content")
+                st.subheader("Relevant Textbook Content")
 
-                for score, item in results[:5]:
+                for index, result in enumerate(results, start=1):
                     with st.expander(
-                        f"PDF Page {item['page']} | Score: {score}"
+                        f"Result {index} - PDF Page {result['page']}"
                     ):
-                        st.write(item["text"])
+                        st.write(result["text"])
+
                         st.caption(
-                            f"Source: Uploaded Electronics Textbook, "
-                            f"PDF Page {item['page']}"
+                            f"Source: {result['document']} | "
+                            f"PDF Page: {result['page']}"
                         )
             else:
                 st.warning(
-                    "Answer not found in the uploaded textbook."
+                    "No relevant content found in the textbooks."
                 )
         else:
             st.warning("Please enter a question.")
