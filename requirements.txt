@@ -1,0 +1,8 @@
+
+streamlit
+pymupdf
+sympy
+sentence-transformers
+rank-bm25
+numpy
+scikit-learn
