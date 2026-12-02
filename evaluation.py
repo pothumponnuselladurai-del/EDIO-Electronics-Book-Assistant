@@ -1,12 +1,9 @@
 
+
 def calculate_hit_rate(search_results, expected_pages):
-    """
-    Calculate whether the expected page appears
-    in the top 5 search results.
-    """
 
     if not expected_pages:
-        return 0
+        return None
 
     retrieved_pages = [
         result["page"]
@@ -20,31 +17,57 @@ def calculate_hit_rate(search_results, expected_pages):
     return 0
 
 
-def evaluate_search(search_engine, test_questions):
-    """
-    Evaluate search performance using test questions.
-    """
+def evaluate_search(search_engine, test_questions, mode):
 
     hits = 0
-    total = len(test_questions)
-
-    if total == 0:
-        return 0
+    evaluated = 0
+    skipped = 0
 
     for item in test_questions:
 
-        results = search_engine.search(
-            item["question"],
-            top_k=5
-        )
+        expected_pages = item["expected_pages"]
+
+        if not expected_pages:
+            skipped += 1
+            continue
+
+        if mode == "vector":
+            results = search_engine.search_vector(
+                item["question"],
+                top_k=5
+            )
+
+        elif mode == "hybrid":
+            results = search_engine.search_hybrid(
+                item["question"],
+                top_k=5
+            )
+
+        else:
+            raise ValueError("Unknown search mode.")
 
         hit = calculate_hit_rate(
             results,
-            item["expected_pages"]
+            expected_pages
         )
 
-        hits += hit
+        if hit is not None:
+            hits += hit
+            evaluated += 1
 
-    hit_rate = (hits / total) * 100
+    if evaluated == 0:
+        return {
+            "hit_rate": None,
+            "hits": 0,
+            "total": 0,
+            "skipped": skipped
+        }
 
-    return round(hit_rate, 2)
+    return {
+        "hit_rate": round(
+            (hits / evaluated) * 100, 2
+        ),
+        "hits": hits,
+        "total": evaluated,
+        "skipped": skipped
+    }
