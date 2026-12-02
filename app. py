@@ -1,86 +1,250 @@
 
 import streamlit as st
+
 from pdf_processor import extract_pdf
 from retrieval import HybridSearch
+from calculator import ohms_law
 
+
+# Page Configuration
 st.set_page_config(
     page_title="Electronics Book Assistant",
     page_icon="⚡",
     layout="wide"
 )
 
+
+# Application Title
 st.title("⚡ Electronics Book Assistant")
-st.write(
-    "Ask questions from Electronics textbooks "
-    "and find relevant textbook content with PDF page citations."
+
+st.caption(
+    "AI-powered Electronics Textbook Assistant "
+    "for Diploma and B.E. Students"
 )
 
 st.info(
-    "Upload the two James M. Fiore textbooks to get started."
+    "Upload your Electronics textbooks and ask questions "
+    "to find relevant textbook content with PDF page references."
 )
 
+
+# PDF Upload Section
+st.header("1. Upload Electronics Textbooks")
+
 uploaded_files = st.file_uploader(
-    "Upload Electronics Textbook PDFs",
+    "Upload PDF files",
     type=["pdf"],
     accept_multiple_files=True
 )
 
-if st.button("Build Textbook Index"):
+
+if st.button("Build Textbook Index", type="primary"):
+
     if not uploaded_files:
+
         st.warning("Please upload at least one PDF.")
+
     else:
+
         all_chunks = []
 
-        with st.spinner("Reading and processing textbooks..."):
-            for uploaded_file in uploaded_files:
-                uploaded_file.seek(0)
-                chunks = extract_pdf(uploaded_file)
-                all_chunks.extend(chunks)
+        try:
 
-        if all_chunks:
-            st.session_state.chunks = all_chunks
-            st.session_state.search_engine = HybridSearch(
-                all_chunks
+            with st.spinner("Processing textbook PDFs..."):
+
+                for uploaded_file in uploaded_files:
+
+                    uploaded_file.seek(0)
+
+                    chunks = extract_pdf(uploaded_file)
+
+                    all_chunks.extend(chunks)
+
+            if not all_chunks:
+
+                st.error(
+                    "No readable text found in the uploaded PDFs."
+                )
+
+            else:
+
+                with st.spinner("Building Hybrid Search Index..."):
+
+                    search_engine = HybridSearch(all_chunks)
+
+                st.session_state.chunks = all_chunks
+
+                st.session_state.search_engine = search_engine
+
+                st.success(
+                    f"Successfully processed {len(uploaded_files)} "
+                    f"textbook(s) and {len(all_chunks)} text chunks!"
+                )
+
+        except Exception as error:
+
+            st.error(
+                f"Error while processing PDFs: {error}"
             )
-            st.success(
-                f"Successfully indexed {len(all_chunks)} text chunks!"
-            )
-        else:
-            st.error("No readable text found in the PDFs.")
+
+
+# Question Answering Section
+st.divider()
+
+st.header("2. Ask Electronics Questions")
 
 if "search_engine" in st.session_state:
 
-    st.subheader("Ask your Electronics Question")
-
     question = st.text_input(
-        "Enter your question here"
+        "Enter your Electronics question",
+        placeholder="Example: Explain Ohm's Law"
     )
 
     if st.button("Find Answer"):
+
         if question.strip():
 
-            with st.spinner("Searching textbooks..."):
-                results = st.session_state.search_engine.search(
-                    question,
-                    top_k=5
-                )
+            try:
 
-            if results:
-                st.subheader("Relevant Textbook Content")
+                with st.spinner("Searching textbooks..."):
 
-                for index, result in enumerate(results, start=1):
-                    with st.expander(
-                        f"Result {index} - PDF Page {result['page']}"
+                    results = st.session_state.search_engine.search(
+                        question,
+                        top_k=5
+                    )
+
+                if results:
+
+                    st.subheader("Relevant Textbook Content")
+
+                    for index, result in enumerate(
+                        results,
+                        start=1
                     ):
-                        st.write(result["text"])
 
-                        st.caption(
-                            f"Source: {result['document']} | "
-                            f"PDF Page: {result['page']}"
-                        )
-            else:
-                st.warning(
-                    "No relevant content found in the textbooks."
-                )
+                        with st.expander(
+                            f"Result {index} | PDF Page {result['page']}"
+                        ):
+
+                            st.write(result["text"])
+
+                            st.caption(
+                                f"Textbook: {result['document']}"
+                            )
+
+                            st.caption(
+                                f"PDF Page: {result['page']}"
+                            )
+
+                else:
+
+                    st.warning(
+                        "No relevant content found in the textbooks."
+                    )
+
+            except Exception as error:
+
+                st.error(f"Search error: {error}")
+
         else:
+
             st.warning("Please enter a question.")
+
+else:
+
+    st.info(
+        "Upload your textbooks and click Build Textbook Index "
+        "before asking questions."
+    )
+
+
+# Ohm's Law Calculator
+st.divider()
+
+st.header("3. Ohm's Law Numerical Calculator")
+
+st.write(
+    "Enter exactly two values to calculate the third value."
+)
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+
+    voltage = st.number_input(
+        "Voltage (V)",
+        min_value=0.0,
+        value=0.0,
+        key="voltage"
+    )
+
+with col2:
+
+    current = st.number_input(
+        "Current (A)",
+        min_value=0.0,
+        value=0.0,
+        key="current"
+    )
+
+with col3:
+
+    resistance = st.number_input(
+        "Resistance (Ohms)",
+        min_value=0.0,
+        value=0.0,
+        key="resistance"
+    )
+
+
+if st.button("Calculate Ohm's Law"):
+
+    values = [
+        voltage if voltage > 0 else None,
+        current if current > 0 else None,
+        resistance if resistance > 0 else None
+    ]
+
+    entered_values = sum(
+        value is not None for value in values
+    )
+
+    if entered_values != 2:
+
+        st.warning(
+            "Please enter exactly two non-zero values."
+        )
+
+    else:
+
+        result = ohms_law(
+            voltage=values[0],
+            current=values[1],
+            resistance=values[2]
+        )
+
+        if "error" in result:
+
+            st.error(result["error"])
+
+        else:
+
+            st.success("Calculation completed!")
+
+            st.write(
+                f"**Formula:** {result['formula']}"
+            )
+
+            st.metric(
+                "Calculated Answer",
+                f"{result['answer']:.4f} {result['unit']}"
+            )
+
+
+# Footer
+st.divider()
+
+st.caption(
+    "Electronics Book Assistant | EDIO Labs AI & Research "
+    "Internship Challenge | 2026"
+)
