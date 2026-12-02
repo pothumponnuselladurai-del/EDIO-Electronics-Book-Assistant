@@ -1,17 +1,22 @@
 
+def calculate_hit_rate(search_results, expected_sources):
 
-def calculate_hit_rate(search_results, expected_pages):
+    if not expected_sources:
+        return 0
 
-    if not expected_pages:
-        return None
-
-    retrieved_pages = [
-        result["page"]
+    retrieved_sources = [
+        (result["document"], result["page"])
         for result in search_results[:5]
     ]
 
-    for page in expected_pages:
-        if page in retrieved_pages:
+    for source in expected_sources:
+
+        expected = (
+            source["document"],
+            source["page"]
+        )
+
+        if expected in retrieved_sources:
             return 1
 
     return 0
@@ -25,19 +30,21 @@ def evaluate_search(search_engine, test_questions, mode):
 
     for item in test_questions:
 
-        expected_pages = item["expected_pages"]
+        expected_sources = item["expected_sources"]
 
-        if not expected_pages:
+        if not expected_sources:
             skipped += 1
             continue
 
         if mode == "vector":
+
             results = search_engine.search_vector(
                 item["question"],
                 top_k=5
             )
 
         elif mode == "hybrid":
+
             results = search_engine.search_hybrid(
                 item["question"],
                 top_k=5
@@ -46,16 +53,15 @@ def evaluate_search(search_engine, test_questions, mode):
         else:
             raise ValueError("Unknown search mode.")
 
-        hit = calculate_hit_rate(
+        hits += calculate_hit_rate(
             results,
-            expected_pages
+            expected_sources
         )
 
-        if hit is not None:
-            hits += hit
-            evaluated += 1
+        evaluated += 1
 
     if evaluated == 0:
+
         return {
             "hit_rate": None,
             "hits": 0,
