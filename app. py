@@ -1,0 +1,77 @@
+
+import streamlit as st
+import fitz
+import re
+from pathlib import Path
+
+st.set_page_config(
+    page_title="Electronics Book Assistant",
+    page_icon="⚡",
+    layout="wide"
+)
+
+st.title("⚡ Electronics Book Assistant")
+st.caption("AI-powered Electronics Textbook Question Answering System")
+
+st.info(
+    "Upload an Electronics textbook PDF and ask questions "
+    "based on its content."
+)
+
+uploaded_file = st.file_uploader(
+    "Upload Electronics PDF",
+    type=["pdf"]
+)
+
+if uploaded_file:
+    pdf = fitz.open(stream=uploaded_file.read(), filetype="pdf")
+
+    pages = []
+
+    for page_number, page in enumerate(pdf):
+        text = page.get_text()
+        if text.strip():
+            pages.append({
+                "page": page_number + 1,
+                "text": text
+            })
+
+    st.success(f"Successfully loaded {len(pages)} pages.")
+
+    question = st.text_input(
+        "Ask your Electronics question"
+    )
+
+    if st.button("Find Answer"):
+        if question.strip():
+            words = re.findall(r"\w+", question.lower())
+
+            results = []
+
+            for item in pages:
+                content = item["text"].lower()
+                score = sum(content.count(word) for word in words)
+
+                if score > 0:
+                    results.append((score, item))
+
+            results.sort(key=lambda x: x[0], reverse=True)
+
+            if results:
+                st.subheader("Relevant textbook content")
+
+                for score, item in results[:5]:
+                    with st.expander(
+                        f"PDF Page {item['page']} | Score: {score}"
+                    ):
+                        st.write(item["text"])
+                        st.caption(
+                            f"Source: Uploaded Electronics Textbook, "
+                            f"PDF Page {item['page']}"
+                        )
+            else:
+                st.warning(
+                    "Answer not found in the uploaded textbook."
+                )
+        else:
+            st.warning("Please enter a question.")
