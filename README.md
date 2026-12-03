@@ -1,22 +1,30 @@
-
-# Electronics Book Assistant
+Electronics Book Assistant
 
 An AI-powered Electronics Book Assistant designed for Diploma and B.E. Electronics students.
 
-## Project Objective
+Live Demo
 
-To help students understand Electronics concepts by searching textbook content, providing relevant answers and showing PDF page references.
+"Open Electronics Book Assistant" (https://edio-electronics-book-assistant-hjcev4v5gmfrzwdsmjqilv.streamlit.app/)
 
-## Features
+GitHub Repository
+
+"View Source Code" (https://github.com/pothumponnuselladurai-del/EDIO-Electronics-Book-Assistant)
+
+Project Objective
+
+To help students understand Electronics concepts by searching textbook content, retrieving relevant information and displaying PDF page references.
+
+Features
 
 - Textbook PDF upload
-- Electronics question answering
+- Electronics question search
 - PDF page number references
 - Relevant content retrieval
-- Numerical problem solving (planned)
-- Hybrid search using Vector Search and BM25 (planned)
+- Hybrid search using Vector Search and BM25
+- Ohm's Law numerical calculator
+- Search evaluation dashboard
 
-## Technology Stack
+Technology Stack
 
 - Python
 - Streamlit
@@ -24,30 +32,26 @@ To help students understand Electronics concepts by searching textbook content, 
 - SymPy
 - Sentence Transformers
 - BM25
+- NumPy
+- Scikit-learn
 
-## Architecture
+Architecture
 
 User Question
-     |
-     v
+↓
 Streamlit Interface
-     |
-     v
+↓
 Textbook PDF Processing
-     |
-     v
+↓
 Text Extraction and Chunking
-     |
-     v
-Information Retrieval
-     |
-     v
-Relevant Textbook Pages
-     |
-     v
-Answer and Page Citation
+↓
+Hybrid Information Retrieval
+↓
+Relevant Textbook Content
+↓
+Page References
 
-## Installation
+Installation
 
 1. Clone the repository.
 
@@ -59,22 +63,20 @@ pip install -r requirements.txt
 
 streamlit run app.py
 
-## Evaluation
+Evaluation
 
-Baseline search uses keyword matching.
+The project includes Vector Search and Hybrid Search evaluation functionality.
 
-Improved search will combine vector search, BM25 and reranking.
+Actual evaluation results should be added after running the tests with verified expected PDF page references.
 
-Actual top-5 hit-rate results will be added after evaluation.
+Data Privacy
 
-## Data Privacy
+Textbook PDFs are not included in this GitHub repository. Users upload their own textbook PDFs through the application.
 
-Textbook PDFs are not included in this GitHub repository.
+Project Status
 
-## Project Status
+Initial working prototype deployed using Streamlit Community Cloud. Further improvements and testing are ongoing.
 
-Initial prototype under development.
+Developed For
 
-## Developed for
-
-EDIO Labs AI & Research Internship Challenge - SVCE
+EDIO Labs AI & Research Internship Challenge – SVCE
